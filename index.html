@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#111113">
+<title>2027 habit tracker</title>
+<style id="css">
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
+
+  :root {
+    color-scheme: dark;
+    --bg0: #111113;
+    --bg1: #18181b;
+    --bg2: #222226;
+    --bg3: #2e2e33;
+    --border: rgba(255,255,255,0.09);
+    --border-mid: rgba(255,255,255,0.18);
+    --text0: #f0f0f0;
+    --text1: #b0b0b8;
+    --text2: #8f8f98;
+    --green: #22c984;
+    --green-bg: rgba(34,201,132,0.12);
+    --green-border: rgba(34,201,132,0.35);
+    --amber: #e8a020;
+    --amber-bg: rgba(232,160,32,0.12);
+    --amber-border: rgba(232,160,32,0.35);
+    --red: #ee6b6b;
+    --red-bg: rgba(224,85,85,0.12);
+    --red-border: rgba(224,85,85,0.35);
+    --l1: rgba(224,85,85,0.30);
+    --l2: rgba(232,160,32,0.35);
+    --l3: rgba(34,201,132,0.35);
+    --on-full: #06251a;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+  }
+
+  /* light, ink-friendly palette used only in the printable copy */
+  .paper {
+    color-scheme: light;
+    --bg0: #fff; --bg1: #fff; --bg2: #f3f3f3; --bg3: #ddd;
+    --border: #ccc; --border-mid: #999;
+    --text0: #111; --text1: #333; --text2: #555;
+    --green: #0f7a4d; --green-bg: #e6f7ee; --green-border: #8fd9b6;
+    --amber: #8a5a00; --amber-bg: #fdf3e0; --amber-border: #f0cd8c;
+    --red: #b03030; --red-bg: #fbe9e9; --red-border: #edaaaa;
+    --l1: #f6c9c9; --l2: #f6dfa8; --l3: #b9ecd2; --on-full: #fff;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+
+  body {
+    background: var(--bg0);
+    color: var(--text0);
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.35;
+    overflow-x: clip;
+  }
+  button, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+  .hidden, [hidden] { display: none !important; }
+
+  .app {
+    max-width: 752px; margin: 0 auto; padding-block: 1.25rem 3rem;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+
+  h1 { font-size: 19px; font-weight: 500; margin-bottom: 2px; }
+  .app-sub { font-size: 13px; color: var(--text1); }
+  .sync { font-size: 12px; color: var(--text2); min-height: 17px; margin-bottom: 1rem; }
+  .sync.bad { color: var(--amber); }
+  .header-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+
+  .tabs { display: flex; gap: 2px; margin-bottom: 1.25rem; background: var(--bg2); border-radius: var(--radius-md); padding: 3px; }
+  .tab { flex: 1; min-height: 40px; background: none; border: none; padding: 7px 10px; font-size: 14px; color: var(--text1); border-radius: 8px; }
+  .tab.active { background: var(--bg3); color: var(--text0); font-weight: 500; }
+
+  .preview { font-size: 13px; color: var(--amber); background: var(--amber-bg); border: 1px solid var(--amber-border); border-radius: var(--radius-md); padding: 9px 12px; margin-bottom: 1rem; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 1rem; }
+  .stat { background: var(--bg2); border-radius: var(--radius-md); padding: 10px 12px; }
+  .stat-label { font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+  .stat-val { font-size: 20px; font-weight: 500; white-space: nowrap; }
+  .stat-val.g { color: var(--green); }
+  .stat-val.a { color: var(--amber); }
+
+  .badges-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 1.25rem; }
+  .badge { border-radius: var(--radius-md); padding: 9px 11px; border: 1px solid var(--border); background: var(--bg1); }
+  .badge.ok { background: var(--green-bg); border-color: var(--green-border); }
+  .badge.warn { background: var(--amber-bg); border-color: var(--amber-border); }
+  .badge.bad { background: var(--red-bg); border-color: var(--red-border); }
+  .badge-name { font-size: 12px; margin-bottom: 2px; }
+  .badge.ok .badge-name { color: var(--green); }
+  .badge.warn .badge-name { color: var(--amber); }
+  .badge.bad .badge-name { color: var(--red); }
+  .badge-val { font-size: 14px; font-weight: 500; }
+
+  .day-nav-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.1rem; }
+  .day-nav { display: flex; align-items: center; gap: 10px; }
+  .nav-btn { background: var(--bg2); border: 1px solid var(--border-mid); border-radius: var(--radius-sm); width: 44px; height: 44px; font-size: 18px; }
+  .nav-btn:disabled { opacity: 0.35; cursor: default; }
+  .day-lbl { font-size: 15px; font-weight: 500; }
+  .day-date { font-size: 12px; color: var(--text1); }
+  .link { background: none; border: none; font-size: 13px; color: var(--text1); text-decoration: underline; min-height: 44px; padding: 0 4px; }
+
+  .card { background: var(--bg1); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 10px; }
+  .card-title { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; font-weight: 500; margin-bottom: 8px; }
+  .card-hint { font-size: 12px; color: var(--text2); margin-top: 8px; }
+
+  .time-row { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+  .time-field { display: flex; flex-direction: column; gap: 4px; }
+  .time-field label { font-size: 12px; color: var(--text2); }
+  select { background: var(--bg2); border: 1px solid var(--border-mid); border-radius: var(--radius-sm); min-height: 44px; padding: 6px 8px; font-size: 16px; }
+  .sleep-result { font-size: 13px; font-weight: 400; color: var(--text1); }
+  .sleep-result.pass { color: var(--green); }
+  .sleep-result.fail { color: var(--red); }
+
+  .habits-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 1.1rem; }
+  .habit-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 9px 12px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--bg1); text-align: left; user-select: none; -webkit-tap-highlight-color: transparent; }
+  @media (hover: hover) { button.habit-row:not(.done):hover, .btn:hover, .nav-btn:not(:disabled):hover { background: var(--bg3); } }
+  .habit-row.done { background: var(--green-bg); border-color: var(--green-border); }
+  .habit-row.done.negative { background: var(--red-bg); border-color: var(--red-border); }
+  .check { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--border-mid); display: flex; align-items: center; justify-content: center; flex: none; font-size: 12px; font-weight: 700; color: transparent; }
+  .done .check { background: var(--green); border-color: var(--green); color: var(--on-full); }
+  .done.negative .check { background: var(--red); border-color: var(--red); }
+  .habit-text { flex: 1; }
+  .habit-name { font-size: 14px; }
+  .done .habit-name { color: var(--green); }
+  .done.negative .habit-name { color: var(--red); }
+  .habit-sub { font-size: 12px; color: var(--text2); }
+
+  /* drinks: the tick and the counter are separate controls in one row */
+  .stepper-row { padding: 0 8px 0 0; gap: 0; }
+  .log-btn { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 9px 0 9px 12px; background: none; border: none; text-align: left; -webkit-tap-highlight-color: transparent; }
+  .stepper-ctrl { display: flex; align-items: center; gap: 4px; }
+  .stepper-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border-mid); background: var(--bg2); font-size: 18px; line-height: 1; }
+  .stepper-val { min-width: 22px; text-align: center; font-size: 16px; font-variant-numeric: tabular-nums; }
+
+  .section-mini { display: block; font-size: 12px; color: var(--text2); font-weight: 500; margin-bottom: 6px; }
+  textarea, .note { display: block; width: 100%; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; font-size: 16px; resize: vertical; min-height: 84px; }
+  #widget-note { margin-bottom: 14px; }
+  .note { min-height: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+
+  .paper .badges-row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .paper .habits-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .cal-nav-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+  .cal-month-lbl { font-size: 16px; font-weight: 500; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 0.75rem; }
+  .cal-dow { font-size: 12px; color: var(--text2); text-align: center; }
+  .cal-cell { aspect-ratio: 1; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 13px; border: 1px solid var(--border); background: var(--bg1); color: var(--text1); }
+  .cal-cell:disabled { opacity: 0.4; cursor: default; }
+  .cal-cell.is-today { border: 2px solid var(--amber); }
+  .cal-cell.lvl-1 { background: var(--l1); color: var(--text0); }
+  .cal-cell.lvl-2 { background: var(--l2); color: var(--text0); }
+  .cal-cell.lvl-3 { background: var(--l3); color: var(--text0); }
+  .cal-cell.lvl-4 { background: var(--green); color: var(--on-full); font-weight: 600; }
+  .cal-legend { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; font-size: 12px; color: var(--text2); margin-bottom: 1rem; }
+  .legend-dot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; margin-right: 5px; vertical-align: -1px; border: 1px solid var(--border); }
+
+  .io-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+  .btn { background: var(--bg2); border: 1px solid var(--border-mid); border-radius: var(--radius-sm); min-height: 40px; padding: 5px 14px; font-size: 13px; }
+  .btn.danger { color: var(--red); border-color: var(--red-border); }
+  .io-row .danger { margin-left: auto; }
+  .io-help { font-size: 12px; color: var(--text2); margin-top: 10px; }
+
+  .progress-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--bg1); margin-bottom: 8px; border-left: 4px solid var(--bg3); }
+  .progress-card.lvl-1 { border-left-color: var(--red); }
+  .progress-card.lvl-2 { border-left-color: var(--amber); }
+  .progress-card.lvl-3 { border-left-color: var(--green); }
+  .progress-card.lvl-4 { border-left-color: var(--green); background: var(--green-bg); }
+  .progress-card.future { opacity: 0.5; }
+  .progress-main { flex: 1; }
+  .progress-title { font-size: 14px; font-weight: 500; }
+  .progress-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .progress-pct { font-size: 20px; font-weight: 500; text-align: right; }
+  .progress-pct.na { font-size: 12px; color: var(--text2); font-weight: 400; }
+
+  dialog { margin: auto; width: min(340px, calc(100vw - 32px)); background: var(--bg2); color: var(--text0); border: 1px solid var(--border-mid); border-radius: 14px; padding: 18px; }
+  dialog::backdrop { background: rgba(0,0,0,0.6); }
+  dialog p { font-size: 15px; margin-bottom: 16px; }
+  .dlg-row { display: flex; justify-content: flex-end; gap: 8px; }
+
+  /* habits shown from the widget are read-only here */
+  .linked button:disabled, .linked select:disabled { cursor: default; opacity: 1; color: inherit; }
+  .linked .stepper-btn { display: none; }
+  .linked .stepper-val { margin-right: 6px; }
+  .linked select { appearance: none; }
+  @media print { .no-print { display: none !important; } .app { padding-block: 0; } select { appearance: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header-row">
+    <div>
+      <h1>2027 habit tracker</h1>
+      <p class="app-sub" id="app-sub">Jan 1 to Dec 31, 2027</p>
+      <p class="sync" id="sync" role="status"></p>
+    </div>
+    <button class="btn no-print" id="print-btn">Print</button>
+  </div>
+
+  <div class="tabs no-print" id="main-tabs">
+    <button class="tab active" data-tab="today">Today</button>
+    <button class="tab" data-tab="calendar">Calendar</button>
+    <button class="tab" data-tab="progress">Progress</button>
+  </div>
+
+  <div id="tab-today">
+    <p class="preview no-print" id="preview" hidden></p>
+    <div class="stats-grid">
+      <div class="stat"><div class="stat-label" id="s-day-lbl">Day</div><div class="stat-val" id="s-day">–</div></div>
+      <div class="stat"><div class="stat-label" id="s-done-lbl">Today</div><div class="stat-val g" id="s-done">–</div></div>
+      <div class="stat"><div class="stat-label">Best streak</div><div class="stat-val a" id="s-streak">–</div></div>
+    </div>
+
+    <div class="badges-row" id="badges"></div>
+
+    <div class="day-nav-row">
+      <div class="day-nav">
+        <button class="nav-btn no-print" id="prev-btn" aria-label="Previous day">‹</button>
+        <div>
+          <div class="day-lbl" id="viewing-label">–</div>
+          <div class="day-date" id="viewing-date">–</div>
+        </div>
+        <button class="nav-btn no-print" id="next-btn" aria-label="Next day">›</button>
+      </div>
+      <button class="link no-print" id="jump-btn">Today</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Sleep<span class="sleep-result" id="sleep-result">–</span></div>
+      <div class="time-row">
+        <div class="time-field"><label for="bedtime">Bedtime</label><select id="bedtime"></select></div>
+        <div class="time-field"><label for="waketime">Wake time</label><select id="waketime"></select></div>
+      </div>
+      <div class="card-hint">Goal: 7+ hrs, whenever it falls.</div>
+    </div>
+
+    <div class="habits-list" id="habits"></div>
+
+    <div id="widget-note" hidden><div class="section-mini">Note from your widget</div><div class="note" id="widget-note-text"></div></div>
+    <label class="section-mini" for="note" id="note-lbl">Notes for this day</label>
+    <textarea id="note" placeholder="Wins, struggles, how it went..."></textarea>
+  </div>
+
+  <div id="tab-calendar" class="hidden">
+    <div class="cal-nav-row">
+      <button class="nav-btn no-print" id="cal-prev" aria-label="Previous month">‹</button>
+      <div class="cal-month-lbl" id="cal-month">–</div>
+      <button class="nav-btn no-print" id="cal-next" aria-label="Next month">›</button>
+    </div>
+    <div class="cal-grid" id="cal-dow"></div>
+    <div class="cal-grid" id="cal-grid"></div>
+    <div class="cal-legend">
+      <span><span class="legend-dot" style="background:var(--bg1)"></span>no data</span>
+      <span><span class="legend-dot" style="background:var(--l1)"></span>under 50%</span>
+      <span><span class="legend-dot" style="background:var(--l2)"></span>50%+</span>
+      <span><span class="legend-dot" style="background:var(--l3)"></span>75%+</span>
+      <span><span class="legend-dot" style="background:var(--green)"></span>full day</span>
+    </div>
+    <div class="no-print">
+      <div class="io-row">
+        <button class="btn" id="export-btn">Export JSON</button>
+        <button class="btn" id="import-btn">Import JSON</button>
+        <input type="file" id="import-file" accept=".json,application/json" class="hidden">
+        <button class="btn danger" id="reset-btn">Reset all</button>
+      </div>
+      <p class="io-help">Saved in this browser only. Export now and then to keep a backup, or to move everything to another device.</p>
+    </div>
+  </div>
+
+  <div id="tab-progress" class="hidden">
+    <div class="tabs no-print" id="group-tabs">
+      <button class="tab" data-months="0">Weekly</button>
+      <button class="tab active" data-months="1">Monthly</button>
+      <button class="tab" data-months="3">Quarterly</button>
+    </div>
+    <div id="progress-list"></div>
+  </div>
+</div>
+
+<dialog id="dlg">
+  <p id="dlg-text"></p>
+  <div class="dlg-row"><button class="btn" id="dlg-no">Cancel</button><button class="btn" id="dlg-yes">OK</button></div>
+</dialog>
+
+<script>
+{
+// ---------- config ----------
+const YEAR = 2027, DAYS = 365;
+const START = new Date(YEAR, 0, 1);
+
+const SIMPLE = [
+  { id: 'no_snooze',      name: 'No snooze button' },
+  { id: 'no_screens_am',  name: 'No screens 1hr after waking' },
+  { id: 'stretch',        name: 'Daily stretches' },
+  { id: 'nothing',        name: '15 min of doing nothing', sub: 'Right after work, or early on non-work days' },
+  { id: 'water',          name: '96 fl oz of water' },
+  { id: 'no_eating_late', name: 'No eating after 8pm' },
+  { id: 'house',          name: '10+ min house care / maintenance' },
+  { id: 'social_media',   name: 'Social media ≤ 30min' },
+  { id: 'no_screens_pm',  name: 'No screens 1hr before bed' },
+  { id: 'read',           name: 'Read 10 pages' },
+];
+// logged per day, judged over a trailing window
+const ROLLING = [
+  { id: 'no_fastfood', name: 'No fast food',            badge: 'Fast food', window: 14, max: 1 },
+  { id: 'alcohol',  name: 'Drinks today',             badge: 'Alcohol',   window: 7,  max: 3 },
+  { id: 'workout',  name: 'Workout',                  badge: 'Workouts',  window: 7,  min: 5 },
+  { id: 'piano',    name: '30 min piano practice',    badge: 'Piano',     window: 7,  min: 5 },
+  { id: 'hobby',    name: '30+ min hobby / project',  badge: 'Hobby',     window: 7,  min: 6 },
+];
+const TICKS = [...SIMPLE, ...ROLLING].map(h => h.id).filter(id => id !== 'alcohol').concat('alcohol_logged');
+
+// ---------- dates (a day is its index 0..364) ----------
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+const dateAt = i => new Date(YEAR, 0, 1 + i);
+const ISO = Array.from({ length: DAYS }, (_, i) => { const d = dateAt(i); return `${YEAR}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; });
+const IDX = new Map(ISO.map((d, i) => [d, i]));
+const fmt = (d, o) => d.toLocaleDateString('en-US', o);
+const indexToday = () => { const n = new Date(); return Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - START) / 864e5); };
+const clamp = i => Math.max(0, Math.min(DAYS - 1, i));
+
+let today = indexToday();         // can be < 0 before the start or > 364 after the end
+let view = clamp(today);
+let month = dateAt(view).getMonth();
+let tab = 'today', chunk = 1;
+
+// ---------- data ----------
+let data = {}, linked = 0; // linked: when the widget last sent its days
+const KEY = 'habits2027';
+const rec = i => data[ISO[i]] || {};
+const isLogged = r => !!r.logged || Object.entries(r).some(([k, v]) => k !== 'note' && k !== 'widget_note' && v);
+function status(text, bad) { $('sync').textContent = text; $('sync').classList.toggle('bad', !!bad); }
+function load() { try { const s = JSON.parse(localStorage.getItem(KEY)) || {}; data = s.days || {}; linked = s.linked || 0; } catch {} }
+function keep() {
+  try { localStorage.setItem(KEY, JSON.stringify({ days: data, linked })); }
+  catch { return status('This browser isn’t saving data here. Export before you close the page.', true); }
+  status(linked ? 'From your widget, ' + fmt(new Date(linked), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Saved in this browser');
+}
+function edit(patch) { const d = ISO[view]; data[d] = { ...data[d], ...patch }; keep(); paint(); }
+
+// The widget opens this page as #w1.<first day, 2 characters>.<7 characters a day>, base 36. The part after # never leaves
+// the phone. A day is 1 + 2 * (15 ticks + 2^15 * (drinks + 16 * (bedtime + 128 * wake time))), times in quarter hours, 127 for
+// none. 0000000 is a day with no entry. The ticks have the order of the widget's habits. After a ~ come its notes, base64url of
+// { f, n: { day of the year: text } }: n has every note from day f on, so one that is missing there was deleted.
+const ORDER = ['no_snooze', 'no_screens_am', 'stretch', 'nothing', 'water', 'no_eating_late', 'house', 'social_media', 'no_screens_pm', 'read', 'no_fastfood', 'alcohol_logged', 'workout', 'piano', 'hobby'];
+function fromWidget() {
+  const m = /^#w1\.([0-9a-z]{2})\.((?:[0-9a-z]{7})+)(?:~([\w-]+))?$/.exec(location.hash);
+  if (!m) return false;
+  history.replaceState(null, '', location.pathname + location.search);
+  const first = parseInt(m[1], 36), time = q => q < 96 ? pad(q >> 2) + ':' + pad(q % 4 * 15) : '';
+  for (let k = 0; k * 7 < m[2].length; k++) {
+    const d = ISO[first + k]; let v = parseInt(m[2].slice(k * 7, k * 7 + 7), 36);
+    if (!d || !v) continue;
+    const take = n => { const x = v % n; v = Math.floor(v / n); return x; }, r = { logged: !!take(2) };
+    ORDER.forEach(id => r[id] = !!take(2));
+    r.alcohol = take(16); r.bedtime = time(take(128)); r.waketime = time(take(128));
+    ['note', 'widget_note'].forEach(k => { if (data[d]?.[k]) r[k] = data[d][k]; });
+    data[d] = r;
+  }
+  try {
+    const { f, n } = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[3].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
+    ISO.forEach((d, i) => {
+      if (typeof n[i] === 'string') data[d] = { ...data[d], widget_note: n[i] };
+      else if (i >= f && data[d]) delete data[d].widget_note;
+    });
+  } catch {} // a link with no notes
+  linked = Date.now();
+  return true;
+}
+
+// ---------- scoring ----------
+function sleepMins(r) {
+  if (!r.bedtime || !r.waketime) return null;
+  const m = t => { const [h, n] = t.split(':').map(Number); return h * 60 + n; };
+  const diff = m(r.waketime) - m(r.bedtime);
+  return diff <= 0 ? diff + 1440 : diff;
+}
+function rolling(h, i) {
+  let total = 0;
+  for (let k = Math.max(0, i - h.window + 1); k <= i; k++) {
+    // a fast food day is a logged day, over by now, whose "No fast food" has no tick
+    total += h.id === 'no_fastfood' ? Number(k < today && isLogged(rec(k)) && !rec(k)[h.id]) : Number(rec(k)[h.id]) || 0;
+  }
+  const full = i >= h.window - 1, pass = h.max !== undefined ? total <= h.max : total >= h.min;
+  const open = !!h.min && i === today && !rec(i)[h.id] && total + 1 >= h.min; // a tick today still makes it
+  return { total, full, pass, look: pass ? 'ok' : !open && (full || h.max !== undefined) ? 'bad' : 'warn' };
+}
+function score(i) {
+  const r = rec(i);
+  let num = 0, den = 0;
+  const add = ok => { den++; if (ok) num++; };
+  SIMPLE.forEach(h => add(r[h.id]));
+  const mins = sleepMins(r);
+  if (mins !== null) add(mins >= 420);
+  ROLLING.forEach(h => { const s = rolling(h, i); if (s.full) add(s.pass); });
+  return { num, den, pct: Math.round(num / den * 100), logged: isLogged(r) };
+}
+const level = pct => pct >= 100 ? 4 : pct >= 75 ? 3 : pct >= 50 ? 2 : 1;
+function bestStreak() {
+  let best = 0, cur = 0;
+  for (let i = 0; i <= Math.min(today, DAYS - 1); i++) { const s = score(i); cur = s.logged && s.num === s.den ? cur + 1 : 0; best = Math.max(best, cur); }
+  return best;
+}
+
+// ---------- Today tab: rows are built once, then updated in place ----------
+const rows = {};
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+function rowParts(h) {
+  const check = el('span', 'check', '✓'), text = el('span', 'habit-text'), sub = el('div', 'habit-sub', h.sub || '');
+  check.setAttribute('aria-hidden', 'true');
+  text.append(el('div', 'habit-name', h.name), sub);
+  sub.hidden = !h.sub;
+  return { check, text, sub };
+}
+function buildToday() {
+  [...SIMPLE, ...ROLLING].forEach(h => {
+    const p = rowParts(h);
+    let row, press;
+    if (h.id === 'alcohol') {
+      row = el('div', 'habit-row stepper-row'); press = el('button', 'log-btn');
+      press.append(p.check, p.text);
+      press.setAttribute('aria-label', 'Drinks logged for this day');
+      press.onclick = () => edit({ alcohol_logged: !rec(view).alcohol_logged });
+      const ctrl = el('div', 'stepper-ctrl'), minus = el('button', 'stepper-btn no-print', '−'), plus = el('button', 'stepper-btn no-print', '+');
+      minus.setAttribute('aria-label', 'One drink fewer'); plus.setAttribute('aria-label', 'One drink more');
+      p.val = el('span', 'stepper-val', '0');
+      const bump = n => edit({ alcohol: Math.max(0, (Number(rec(view).alcohol) || 0) + n) });
+      minus.onclick = () => bump(-1); plus.onclick = () => bump(1);
+      ctrl.append(minus, p.val, plus); row.append(press, ctrl);
+    } else {
+      row = press = el('button', 'habit-row');
+      row.append(p.check, p.text);
+      row.onclick = () => edit({ [h.id]: !rec(view)[h.id] });
+    }
+    rows[h.id] = { ...p, row, press };
+    $('habits').append(row);
+  });
+  ROLLING.slice().sort((a, b) => (a.id === 'alcohol') - (b.id === 'alcohol')).forEach(h => {
+    const b = el('div', 'badge'), v = el('div', 'badge-val');
+    b.append(el('div', 'badge-name', h.badge), v);
+    rows[h.id].badge = b; rows[h.id].badgeVal = v;
+    $('badges').append(b);
+  });
+  let opts = '<option value="">—</option>';
+  for (let m = 0; m < 1440; m += 15) { const h = Math.floor(m / 60); opts += `<option value="${pad(h)}:${pad(m % 60)}">${h % 12 || 12}:${pad(m % 60)} ${h < 12 ? 'AM' : 'PM'}</option>`; }
+  ['bedtime', 'waketime'].forEach(id => { $(id).innerHTML = opts; $(id).onchange = () => edit({ [id]: $(id).value }); });
+  $('note').oninput = () => edit({ note: $('note').value });
+}
+
+let noteDay = -1;
+function paintToday() {
+  const r = rec(view), s = score(view);
+  $('preview').hidden = !linked && today >= 0;
+  $('preview').textContent = linked ? (today < 0 ? 'Your widget is connected. Its days show up here from Jan 1.' : 'Habits come from your widget, so tick them there.') : 'Not started yet. You can try everything now: it saves to Jan 1, and "Reset all" on the Calendar tab clears it.';
+  $('tab-today').classList.toggle('linked', !!linked);
+  document.querySelectorAll('#habits button, #tab-today select').forEach(b => b.disabled = !!linked);
+  $('s-day-lbl').textContent = today < 0 ? 'Starts in' : 'Day';
+  $('s-day').textContent = today < 0 ? (-today === 1 ? '1 day' : -today + ' days') : Math.min(today + 1, DAYS);
+  $('s-done-lbl').textContent = view === today ? 'Today' : fmt(dateAt(view), { month: 'short', day: 'numeric' });
+  $('s-done').textContent = s.num + '/' + s.den;
+  $('s-streak').textContent = bestStreak() + ' 🔥';
+  $('viewing-label').textContent = (view === today ? 'Today · ' : '') + 'Day ' + (view + 1);
+  $('viewing-date').textContent = fmt(dateAt(view), { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  $('prev-btn').disabled = view === 0;
+  $('next-btn').disabled = view === DAYS - 1;
+
+  ['bedtime', 'waketime'].forEach(id => { if ($(id).value !== (r[id] || '')) $(id).value = r[id] || ''; });
+  const mins = sleepMins(r), res = $('sleep-result');
+  res.textContent = mins === null ? 'Log both times' : `${Math.floor(mins / 60)}h ${mins % 60}m, ${mins >= 420 ? '7hr+ ✓' : 'under 7hr'}`;
+  res.className = 'sleep-result' + (mins === null ? '' : mins >= 420 ? ' pass' : ' fail');
+
+  SIMPLE.forEach(h => mark(h.id, !!r[h.id]));
+  ROLLING.forEach(h => {
+    const w = rolling(h, view), o = rows[h.id];
+    mark(h.id, !!r[h.id === 'alcohol' ? 'alcohol_logged' : h.id]);
+    o.sub.hidden = false;
+    o.sub.textContent = h.max !== undefined ? `${h.id === 'no_fastfood' ? 'Fast food days: ' : ''}${w.total}/${h.max} max in last ${h.window} days` : `${w.total}/${h.min} days needed in last ${h.window} days`;
+    o.badge.className = 'badge ' + w.look;
+    o.badgeVal.textContent = `${w.total}/${h.max ?? h.min} · ${h.window}d`;
+    if (o.val) o.val.textContent = Number(r.alcohol) || 0;
+  });
+  $('widget-note').hidden = !r.widget_note;
+  $('widget-note-text').textContent = r.widget_note || '';
+  $('note-lbl').textContent = linked ? 'More notes, kept only on this page' : 'Notes for this day';
+  if (noteDay !== view || document.activeElement !== $('note')) { $('note').value = r.note || ''; noteDay = view; }
+}
+function mark(id, on) { rows[id].row.classList.toggle('done', on); rows[id].press.setAttribute('aria-pressed', on); }
+
+// ---------- Calendar tab ----------
+function paintCalendar() {
+  $('cal-month').textContent = fmt(new Date(YEAR, month, 1), { month: 'long', year: 'numeric' });
+  $('cal-prev').disabled = month === 0;
+  $('cal-next').disabled = month === 11;
+  const grid = $('cal-grid'); grid.textContent = '';
+  for (let k = new Date(YEAR, month, 1).getDay(); k > 0; k--) grid.append(el('span'));
+  const first = IDX.get(`${YEAR}-${pad(month + 1)}-01`), count = new Date(YEAR, month + 1, 0).getDate();
+  for (let k = 0; k < count; k++) {
+    const i = first + k, s = score(i), c = el('button', 'cal-cell', k + 1);
+    if (i > today) c.disabled = true;
+    else {
+      if (s.logged) c.classList.add('lvl-' + level(s.pct));
+      c.setAttribute('aria-label', fmt(dateAt(i), { month: 'long', day: 'numeric' }) + (s.logged ? `, ${s.pct}%` : ', no data'));
+      c.onclick = () => { view = i; show('today'); };
+    }
+    if (i === today) c.classList.add('is-today');
+    grid.append(c);
+  }
+}
+
+// ---------- Progress tab ----------
+function paintProgress() {
+  const list = $('progress-list'); list.textContent = '';
+  const day = (a, o) => fmt(dateAt(a), o), spans = [];
+  if (chunk === 0) {
+    for (let a = -START.getDay(); a < DAYS && a <= Math.max(today, 0); a += 7) spans.unshift([Math.max(0, a), Math.min(DAYS - 1, a + 6)]);
+    spans.forEach(s => s.push(day(s[0], { month: 'short', day: 'numeric' }) + '–' + day(s[1], dateAt(s[0]).getMonth() === dateAt(s[1]).getMonth() ? { day: 'numeric' } : { month: 'short', day: 'numeric' })));
+  } else for (let m = 0; m < 12; m += chunk) {
+    const a = IDX.get(`${YEAR}-${pad(m + 1)}-01`), b = m + chunk > 11 ? DAYS - 1 : IDX.get(`${YEAR}-${pad(m + chunk + 1)}-01`) - 1;
+    spans.push([a, b, chunk === 3 ? `Q${m / 3 + 1} · ${day(a, { month: 'short' })}–${day(b, { month: 'short' })}` : day(a, { month: 'long' })]);
+  }
+  spans.forEach(([from, to, title]) => {
+    let sum = 0, logged = 0, full = 0;
+    for (let i = from; i <= Math.min(to, today); i++) { const s = score(i); if (s.logged) { sum += s.pct; logged++; if (s.num === s.den) full++; } }
+    const future = from > today, avg = logged ? Math.round(sum / logged) : null;
+    const card = el('div', 'progress-card' + (avg !== null ? ' lvl-' + level(avg) : '') + (future ? ' future' : '')), main = el('div', 'progress-main');
+    main.append(el('div', 'progress-title', title), el('div', 'progress-sub', `${logged} ${logged === 1 ? 'day' : 'days'} logged · ${full} full ${full === 1 ? 'day' : 'days'}`));
+    card.append(main, el('div', 'progress-pct' + (avg === null ? ' na' : ''), avg === null ? (future ? 'upcoming' : 'no data') : avg + '%'));
+    list.append(card);
+  });
+}
+
+function paint() {
+  $('app-sub').textContent = today < 0 ? 'Starts ' + fmt(START, { weekday: 'short', month: 'short', day: 'numeric' }) : `Started Jan 1 · Day ${Math.min(today + 1, DAYS)} of ${DAYS}`;
+  ({ today: paintToday, calendar: paintCalendar, progress: paintProgress })[tab]();
+}
+function show(t) {
+  tab = t;
+  ['today', 'calendar', 'progress'].forEach(x => $('tab-' + x).classList.toggle('hidden', x !== t));
+  document.querySelectorAll('#main-tabs .tab').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  paint();
+}
+function go(i) { view = clamp(i); paint(); }
+
+// ---------- export, import, reset, print ----------
+function ask(text, yes, danger) {
+  const d = $('dlg');
+  $('dlg-text').textContent = text; $('dlg-yes').textContent = yes || 'OK'; $('dlg-yes').classList.toggle('danger', !!danger); $('dlg-no').hidden = !yes;
+  d.showModal();
+  return new Promise(done => { d.onclose = () => done(d.returnValue === 'yes'); $('dlg-yes').onclick = () => d.close('yes'); $('dlg-no').onclick = () => d.close('no'); d.oncancel = () => { d.returnValue = 'no'; }; });
+}
+function saveFile(filename, text) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function exportData() {
+  const days = {};
+  ISO.forEach(d => { if (data[d]) days[d] = data[d]; });
+  saveFile('habits-2027.json', JSON.stringify({ meta: { version: 3, start: ISO[0], totalDays: DAYS }, days }, null, 2));
+}
+function clean(r) {
+  const out = {};
+  if (!r || typeof r !== 'object') return out;
+  [...TICKS, 'logged'].forEach(k => { if (k in r) out[k] = !!r[k]; });
+  if ('fastfood' in r && !('no_fastfood' in r)) out.no_fastfood = !r.fastfood; // files from the earlier page
+  if ('alcohol' in r) out.alcohol = Math.max(0, Math.min(99, Math.round(Number(r.alcohol)) || 0));
+  ['bedtime', 'waketime'].forEach(k => { if (/^([01]\d|2[0-3]):(00|15|30|45)$/.test(r[k])) out[k] = r[k]; });
+  ['note', 'widget_note'].forEach(k => { if (typeof r[k] === 'string' && r[k]) out[k] = r[k].slice(0, 20000); });
+  return out;
+}
+async function importData(file) {
+  let all;
+  try { all = JSON.parse(await file.text()).days; if (!all || typeof all !== 'object') throw 0; }
+  catch { return ask('That isn’t a tracker export file.'); }
+  const days = Object.keys(all).filter(d => IDX.has(d)), other = Object.keys(all).length - days.length;
+  if (!days.length) return ask('There are no 2027 days in that file.');
+  const ok = await ask(`Import ${days.length} ${days.length === 1 ? 'day' : 'days'}? They replace whatever is on those dates now.${other ? ` ${other} outside 2027 will be skipped.` : ''}`, 'Import');
+  if (!ok) return;
+  days.forEach(d => data[d] = clean(all[d]));
+  keep(); paint();
+}
+async function resetAll() {
+  if (!await ask('Delete every day on this page, notes too? This can’t be undone. Your widget keeps its own days.', 'Delete all', true)) return;
+  data = {}; linked = 0;
+  keep(); paint();
+}
+// Printing uses the light palette, from the button or the browser's own menu
+window.addEventListener('beforeprint', () => document.body.classList.add('paper'));
+window.addEventListener('afterprint', () => document.body.classList.remove('paper'));
+
+// ---------- wiring ----------
+$('main-tabs').onclick = e => { const t = e.target.dataset.tab; if (t) show(t); };
+$('group-tabs').onclick = e => {
+  if (!e.target.dataset.months) return; const m = Number(e.target.dataset.months);
+  chunk = m; document.querySelectorAll('#group-tabs .tab').forEach(b => b.classList.toggle('active', Number(b.dataset.months) === m)); paint();
+};
+$('prev-btn').onclick = () => go(view - 1);
+$('next-btn').onclick = () => go(view + 1);
+$('jump-btn').onclick = () => go(today);
+$('cal-prev').onclick = () => { month--; paint(); };
+$('cal-next').onclick = () => { month++; paint(); };
+$('export-btn').onclick = exportData;
+$('import-btn').onclick = () => $('import-file').click();
+$('import-file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importData(f); };
+$('reset-btn').onclick = resetAll;
+$('print-btn').onclick = () => window.print();
+window.addEventListener('hashchange', () => { if (fromWidget()) { keep(); go(today); } });
+// Left open overnight: move to the new day when the person comes back to it.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  const now = indexToday();
+  if (now !== today) { today = now; view = clamp(now); month = dateAt(view).getMonth(); paint(); }
+});
+
+$('cal-dow').innerHTML = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => `<div class="cal-dow">${d}</div>`).join('');
+load();
+fromWidget();
+buildToday();
+keep();
+paint();
+}
+</script>
+</body>
+</html>
